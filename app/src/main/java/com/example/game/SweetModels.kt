@@ -4,12 +4,12 @@ enum class SweetType(
     val displayName: String,
     val shortName: String
 ) {
-    LADDOO("Besan Laddoo", "Laddoo"),
-    GULAB_JAMUN("Gulab Jamun", "Jamun"),
-    PISTA_BARFI("Pista Barfi", "Barfi"),
-    ROSE_KATLI("Rose Katli", "Katli"),
-    COCONUT_MODAK("Coconut Modak", "Modak"),
-    MANGO_JALEBI("Mango Jalebi", "Jalebi")
+    LADDOO("Yellow Drop", "Yellow"),
+    GULAB_JAMUN("Red Bean", "Red"),
+    PISTA_BARFI("Green Square", "Green"),
+    ROSE_KATLI("Purple Cluster", "Purple"),
+    COCONUT_MODAK("Blue Sphere", "Blue"),
+    MANGO_JALEBI("Orange Oval", "Orange")
 }
 
 enum class SpecialType {
@@ -66,6 +66,21 @@ data class FloatingCallout(
     val isBig: Boolean = false
 )
 
+enum class BlastEffectKind {
+    ROW_ROCKET,
+    COL_ROCKET,
+    LADDOO_BOMB,
+    RAINBOW_BURST,
+    HAMMER_SMASH
+}
+
+data class BlastEffect(
+    val id: Long,
+    val row: Int,
+    val col: Int,
+    val kind: BlastEffectKind
+)
+
 data class BurstEffect(
     val id: Long,
     val row: Int,
@@ -78,7 +93,9 @@ data class BoardSnapshot(
     val cells: List<List<Cell?>> = emptyList(),
     val matchedPositions: Set<GridPos> = emptySet(),
     val hintPositions: Set<GridPos> = emptySet(),
-    val selectedPos: GridPos? = null
+    val selectedPos: GridPos? = null,
+    val fallingPositions: Set<GridPos> = emptySet(),
+    val invalidSwapPositions: Set<GridPos> = emptySet()
 )
 
 data class GameUiState(
@@ -88,6 +105,7 @@ data class GameUiState(
     val score: Int = 0,
     val collectedCounts: Map<SweetType, Int> = emptyMap(),
     val combo: Int = 0,
+    val comboLabel: String = "",
     val phase: GamePhase = GamePhase.PLAYING,
     val isAnimating: Boolean = false,
     val hammerArmed: Boolean = false,
@@ -95,6 +113,8 @@ data class GameUiState(
     val earnedCoins: Int = 0,
     val floatingCallouts: List<FloatingCallout> = emptyList(),
     val bursts: List<BurstEffect> = emptyList(),
+    val blastEffects: List<BlastEffect> = emptyList(),
     val shuffleBanner: Boolean = false,
-    val bonusRewardClaimedThisLevel: Boolean = false
+    val bonusRewardClaimedThisLevel: Boolean = false,
+    val dropWave: Int = 0
 )

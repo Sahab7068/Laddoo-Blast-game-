@@ -37,6 +37,8 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.RadioButton
 import androidx.compose.material3.RadioButtonDefaults
+import androidx.compose.material3.Slider
+import androidx.compose.material3.SliderDefaults
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Switch
 import androidx.compose.material3.SwitchDefaults
@@ -56,6 +58,8 @@ import com.example.R
 import com.example.ads.AdConfig
 import com.example.ads.AdSystemSnapshot
 import com.example.ads.AudienceMode
+import com.example.audio.AudioSettings
+import com.example.audio.SoundEvent
 import com.example.data.SavedProgress
 import com.example.ui.components.CourtyardBackdrop
 import com.example.ui.theme.BrassTrim
@@ -67,20 +71,23 @@ import com.example.ui.theme.SaffronGold
 import com.example.ui.theme.SaffronLight
 import com.example.ui.theme.SoftIvory
 import com.example.ui.theme.WarmCream
+import kotlin.math.roundToInt
 
 @Composable
 fun SettingsPrivacyScreen(
     progress: SavedProgress,
     adSnapshot: AdSystemSnapshot,
-    onToggleSound: (Boolean) -> Unit,
-    onToggleHaptics: (Boolean) -> Unit,
+    currentMusicName: String,
+    onUpdateAudioSettings: (AudioSettings) -> Unit,
     onSelectAudienceMode: (AudienceMode) -> Unit,
     onOpenPrivacyOptions: () -> Unit,
     onOpenAdMobReport: () -> Unit,
+    onAuditionSound: (SoundEvent, Int) -> Unit,
     onBack: () -> Unit
 ) {
     BackHandler(onBack = onBack)
     var showPrivacyPolicyDialog by remember { mutableStateOf(false) }
+    val audio = progress.toAudioSettings()
 
     CourtyardBackdrop(darkenAlpha = 0.45f) {
         Column(
@@ -120,39 +127,81 @@ fun SettingsPrivacyScreen(
                     .padding(horizontal = 16.dp, vertical = 8.dp),
                 verticalArrangement = Arrangement.spacedBy(14.dp)
             ) {
-                // Gameplay Audio & Haptics
-                SettingsCard(title = "Gameplay Controls", icon = Icons.Rounded.VolumeUp) {
+                // Full Audio Settings & Volume Mixer (Section I)
+                SettingsCard(title = "Audio & Haptics Studio", icon = Icons.Rounded.VolumeUp) {
+                    Text(
+                        text = "Now Playing: $currentMusicName",
+                        style = MaterialTheme.typography.labelSmall,
+                        color = PistaEmerald
+                    )
+                    VolumeSliderRow(
+                        label = "Master Volume",
+                        value = audio.masterVolume,
+                        testTag = "slider_master_volume",
+                        onChange = { onUpdateAudioSettings(audio.copy(masterVolume = it)) }
+                    )
+                    VolumeSliderRow(
+                        label = "Music Volume",
+                        value = audio.musicVolume,
+                        testTag = "slider_music_volume",
+                        onChange = { onUpdateAudioSettings(audio.copy(musicVolume = it)) }
+                    )
+                    VolumeSliderRow(
+                        label = "SFX Volume",
+                        value = audio.sfxVolume,
+                        testTag = "slider_sfx_volume",
+                        onChange = { onUpdateAudioSettings(audio.copy(sfxVolume = it)) }
+                    )
+                    VolumeSliderRow(
+                        label = "Ambient Courtyard",
+                        value = audio.ambientVolume,
+                        testTag = "slider_ambient_volume",
+                        onChange = { onUpdateAudioSettings(audio.copy(ambientVolume = it)) }
+                    )
+                    HorizontalDivider(color = BrassTrim.copy(alpha = 0.25f))
+                    AudioToggleRow(
+                        label = "Sound Effects",
+                        checked = audio.soundEnabled,
+                        testTag = "settings_sound_switch",
+                        onChange = { onUpdateAudioSettings(audio.copy(soundEnabled = it)) }
+                    )
+                    AudioToggleRow(
+                        label = "Background Music",
+                        checked = audio.musicEnabled,
+                        testTag = "settings_music_switch",
+                        onChange = { onUpdateAudioSettings(audio.copy(musicEnabled = it)) }
+                    )
+                    AudioToggleRow(
+                        label = "Haptic Vibration",
+                        checked = audio.hapticsEnabled,
+                        testTag = "settings_haptics_switch",
+                        onChange = { onUpdateAudioSettings(audio.copy(hapticsEnabled = it)) }
+                    )
+                    HorizontalDivider(color = BrassTrim.copy(alpha = 0.25f))
+                    Text("Test Sound Events", style = MaterialTheme.typography.labelLarge, color = SaffronLight)
                     Row(
                         modifier = Modifier.fillMaxWidth(),
-                        horizontalArrangement = Arrangement.SpaceBetween,
-                        verticalAlignment = Alignment.CenterVertically
+                        horizontalArrangement = Arrangement.spacedBy(6.dp)
                     ) {
-                        Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                            Icon(Icons.Rounded.VolumeUp, contentDescription = null, tint = SaffronLight)
-                            Text("Sound Chimes", style = MaterialTheme.typography.bodyLarge, color = WarmCream)
-                        }
-                        Switch(
-                            checked = progress.soundEnabled,
-                            onCheckedChange = onToggleSound,
-                            colors = SwitchDefaults.colors(checkedTrackColor = PistaEmerald),
-                            modifier = Modifier.testTag("settings_sound_switch")
-                        )
+                        AuditionChip("Match 3", Modifier.weight(1f)) { onAuditionSound(SoundEvent.MATCH_3, 1) }
+                        AuditionChip("Match 4", Modifier.weight(1f)) { onAuditionSound(SoundEvent.MATCH_4, 2) }
+                        AuditionChip("Match 5", Modifier.weight(1f)) { onAuditionSound(SoundEvent.MATCH_5, 5) }
                     }
                     Row(
                         modifier = Modifier.fillMaxWidth(),
-                        horizontalArrangement = Arrangement.SpaceBetween,
-                        verticalAlignment = Alignment.CenterVertically
+                        horizontalArrangement = Arrangement.spacedBy(6.dp)
                     ) {
-                        Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                            Icon(Icons.Rounded.Vibration, contentDescription = null, tint = SaffronLight)
-                            Text("Haptic Feedback", style = MaterialTheme.typography.bodyLarge, color = WarmCream)
-                        }
-                        Switch(
-                            checked = progress.hapticsEnabled,
-                            onCheckedChange = onToggleHaptics,
-                            colors = SwitchDefaults.colors(checkedTrackColor = PistaEmerald),
-                            modifier = Modifier.testTag("settings_haptics_switch")
-                        )
+                        AuditionChip("Combo 5+", Modifier.weight(1f)) { onAuditionSound(SoundEvent.COMBO_MULTIPLIER, 5) }
+                        AuditionChip("Laddoo Boom", Modifier.weight(1f)) { onAuditionSound(SoundEvent.LADDOO_EXPLOSION, 1) }
+                        AuditionChip("Rainbow", Modifier.weight(1f)) { onAuditionSound(SoundEvent.RAINBOW_EXPLOSION, 1) }
+                    }
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        horizontalArrangement = Arrangement.spacedBy(6.dp)
+                    ) {
+                        AuditionChip("Rocket", Modifier.weight(1f)) { onAuditionSound(SoundEvent.ROCKET_ACTIVATE, 1) }
+                        AuditionChip("Chest", Modifier.weight(1f)) { onAuditionSound(SoundEvent.REWARD_CHEST, 1) }
+                        AuditionChip("Daily Gift", Modifier.weight(1f)) { onAuditionSound(SoundEvent.DAILY_REWARD, 1) }
                     }
                 }
 
@@ -363,5 +412,63 @@ private fun DataSafetyRow(label: String, detail: String) {
     Column(verticalArrangement = Arrangement.spacedBy(2.dp), modifier = Modifier.padding(vertical = 4.dp)) {
         Text(label, style = MaterialTheme.typography.labelLarge, color = WarmCream)
         Text(detail, style = MaterialTheme.typography.bodyMedium, color = SoftIvory.copy(alpha = 0.9f))
+    }
+}
+
+@Composable
+private fun VolumeSliderRow(
+    label: String,
+    value: Float,
+    testTag: String,
+    onChange: (Float) -> Unit
+) {
+    Column {
+        Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
+            Text(label, style = MaterialTheme.typography.bodyMedium, color = WarmCream)
+            Text("${(value * 100f).roundToInt()}%", style = MaterialTheme.typography.labelLarge, color = SaffronLight)
+        }
+        Slider(
+            value = value.coerceIn(0f, 1f),
+            onValueChange = onChange,
+            colors = SliderDefaults.colors(
+                thumbColor = SaffronLight,
+                activeTrackColor = SaffronGold,
+                inactiveTrackColor = CourtyardDeep
+            ),
+            modifier = Modifier.fillMaxWidth().testTag(testTag)
+        )
+    }
+}
+
+@Composable
+private fun AudioToggleRow(
+    label: String,
+    checked: Boolean,
+    testTag: String,
+    onChange: (Boolean) -> Unit
+) {
+    Row(
+        modifier = Modifier.fillMaxWidth(),
+        horizontalArrangement = Arrangement.SpaceBetween,
+        verticalAlignment = Alignment.CenterVertically
+    ) {
+        Text(label, style = MaterialTheme.typography.bodyLarge, color = WarmCream)
+        Switch(
+            checked = checked,
+            onCheckedChange = onChange,
+            colors = SwitchDefaults.colors(checkedTrackColor = PistaEmerald),
+            modifier = Modifier.testTag(testTag)
+        )
+    }
+}
+
+@Composable
+private fun AuditionChip(label: String, modifier: Modifier = Modifier, onClick: () -> Unit) {
+    OutlinedButton(
+        onClick = onClick,
+        border = BorderStroke(1.dp, BrassTrim.copy(alpha = 0.8f)),
+        modifier = modifier.heightIn(min = 48.dp)
+    ) {
+        Text(label, color = WarmCream, style = MaterialTheme.typography.labelSmall, maxLines = 1)
     }
 }

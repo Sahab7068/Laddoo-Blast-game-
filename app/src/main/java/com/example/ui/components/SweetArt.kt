@@ -15,25 +15,14 @@ import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.drawscope.rotate
 import com.example.game.SpecialType
 import com.example.game.SweetType
-import com.example.ui.theme.BarfiGreen
-import com.example.ui.theme.BarfiRich
-import com.example.ui.theme.BrassTrim
-import com.example.ui.theme.JalebiDeep
-import com.example.ui.theme.JalebiOrange
-import com.example.ui.theme.JamunCore
-import com.example.ui.theme.JamunGlow
-import com.example.ui.theme.KatliDeep
-import com.example.ui.theme.KatliPink
-import com.example.ui.theme.LaddooBright
-import com.example.ui.theme.LaddooWarm
-import com.example.ui.theme.ModakTint
-import com.example.ui.theme.ModakWhite
-import com.example.ui.theme.PistaEmerald
-import com.example.ui.theme.SaffronLight
 import kotlin.math.PI
 import kotlin.math.cos
 import kotlin.math.sin
 
+/**
+ * High-gloss translucent Match-3 candy pieces styled with crisp highlights,
+ * juicy inner rims, colorblind-friendly distinct silhouettes, and clear booster overlays.
+ */
 @Composable
 fun SweetIcon(
     type: SweetType,
@@ -42,313 +31,347 @@ fun SweetIcon(
 ) {
     Canvas(modifier = modifier) {
         val center = Offset(size.width / 2f, size.height / 2f)
-        val r = size.minDimension * 0.42f
+        val r = size.minDimension * 0.43f
 
-        // Subtle contact shadow beneath every mithai piece
+        // Crisp soft drop shadow underneath every candy piece
         drawOval(
-            color = Color.Black.copy(alpha = 0.25f),
-            topLeft = Offset(center.x - r * 0.85f, center.y + r * 0.62f),
-            size = Size(r * 1.7f, r * 0.42f)
+            color = Color.Black.copy(alpha = 0.28f),
+            topLeft = Offset(center.x - r * 0.78f, center.y + r * 0.65f),
+            size = Size(r * 1.56f, r * 0.36f)
         )
 
         if (special == SpecialType.DIYA_COLOR_BOMB) {
-            drawDiyaColorBomb(center, r)
+            drawSprinkleColorBomb(center, r)
             return@Canvas
         }
 
-        // Glow ring for wrapped bomb
+        // Translucent wrapper aura for Wrapped Bomb candies
         if (special == SpecialType.WRAPPED_BOMB) {
-            drawCircle(
+            drawRoundRect(
                 brush = Brush.radialGradient(
-                    colors = listOf(SaffronLight.copy(alpha = 0.9f), BrassTrim.copy(alpha = 0.1f)),
+                    colors = listOf(Color.White.copy(alpha = 0.85f), Color(0xFFFFF59D).copy(alpha = 0.35f)),
                     center = center,
-                    radius = r * 1.25f
+                    radius = r * 1.18f
                 ),
-                radius = r * 1.2f,
-                center = center
+                topLeft = Offset(center.x - r * 1.06f, center.y - r * 1.06f),
+                size = Size(r * 2.12f, r * 2.12f),
+                cornerRadius = CornerRadius(r * 0.38f, r * 0.38f)
+            )
+            drawRoundRect(
+                color = Color.White.copy(alpha = 0.9f),
+                topLeft = Offset(center.x - r * 1.02f, center.y - r * 1.02f),
+                size = Size(r * 2.04f, r * 2.04f),
+                cornerRadius = CornerRadius(r * 0.36f, r * 0.36f),
+                style = Stroke(width = r * 0.12f)
             )
         }
 
         when (type) {
-            SweetType.LADDOO -> drawBesanLaddoo(center, r)
-            SweetType.GULAB_JAMUN -> drawGulabJamun(center, r)
-            SweetType.PISTA_BARFI -> drawPistaBarfi(center, r)
-            SweetType.ROSE_KATLI -> drawRoseKatli(center, r)
-            SweetType.COCONUT_MODAK -> drawCoconutModak(center, r)
-            SweetType.MANGO_JALEBI -> drawMangoJalebi(center, r)
+            SweetType.LADDOO -> drawYellowLemonDrop(center, r)
+            SweetType.GULAB_JAMUN -> drawRedJellyBean(center, r)
+            SweetType.PISTA_BARFI -> drawGreenPillowSquare(center, r)
+            SweetType.ROSE_KATLI -> drawPurpleFlowerCluster(center, r)
+            SweetType.COCONUT_MODAK -> drawBlueCandySphere(center, r)
+            SweetType.MANGO_JALEBI -> drawOrangeLozengeOval(center, r)
         }
 
-        // Special booster overlays
+        // Crisp glossy white candy stripes for Striped Boosters
         when (special) {
             SpecialType.STRIPED_HORIZONTAL -> {
-                val band = r * 0.24f
-                drawRoundRect(
-                    color = Color.White.copy(alpha = 0.85f),
-                    topLeft = Offset(center.x - r * 0.95f, center.y - band * 1.4f),
-                    size = Size(r * 1.9f, band * 0.72f),
-                    cornerRadius = CornerRadius(band, band)
-                )
-                drawRoundRect(
-                    color = Color.White.copy(alpha = 0.85f),
-                    topLeft = Offset(center.x - r * 0.95f, center.y + band * 0.68f),
-                    size = Size(r * 1.9f, band * 0.72f),
-                    cornerRadius = CornerRadius(band, band)
-                )
+                val h = r * 0.18f
+                listOf(-0.46f, 0f, 0.46f).forEach { oy ->
+                    drawRoundRect(
+                        color = Color.White.copy(alpha = 0.92f),
+                        topLeft = Offset(center.x - r * 0.88f, center.y + oy * r - h / 2f),
+                        size = Size(r * 1.76f, h),
+                        cornerRadius = CornerRadius(h, h)
+                    )
+                }
             }
             SpecialType.STRIPED_VERTICAL -> {
-                val band = r * 0.24f
-                drawRoundRect(
-                    color = Color.White.copy(alpha = 0.85f),
-                    topLeft = Offset(center.x - band * 1.4f, center.y - r * 0.95f),
-                    size = Size(band * 0.72f, r * 1.9f),
-                    cornerRadius = CornerRadius(band, band)
-                )
-                drawRoundRect(
-                    color = Color.White.copy(alpha = 0.85f),
-                    topLeft = Offset(center.x + band * 0.68f, center.y - r * 0.95f),
-                    size = Size(band * 0.72f, r * 1.9f),
-                    cornerRadius = CornerRadius(band, band)
-                )
-            }
-            SpecialType.WRAPPED_BOMB -> {
-                drawCircle(
-                    color = Color.White.copy(alpha = 0.9f),
-                    radius = r * 1.02f,
-                    center = center,
-                    style = Stroke(width = r * 0.14f)
-                )
+                val w = r * 0.18f
+                listOf(-0.46f, 0f, 0.46f).forEach { ox ->
+                    drawRoundRect(
+                        color = Color.White.copy(alpha = 0.92f),
+                        topLeft = Offset(center.x + ox * r - w / 2f, center.y - r * 0.88f),
+                        size = Size(w, r * 1.76f),
+                        cornerRadius = CornerRadius(w, w)
+                    )
+                }
             }
             else -> Unit
         }
     }
 }
 
-private fun DrawScope.drawBesanLaddoo(center: Offset, r: Float) {
-    drawCircle(
-        brush = Brush.radialGradient(
-            colors = listOf(Color(0xFFFFEE99), LaddooBright, LaddooWarm),
-            center = Offset(center.x - r * 0.3f, center.y - r * 0.3f),
-            radius = r * 1.4f
-        ),
-        radius = r * 0.95f,
-        center = center
-    )
-    // Textured boondi pearls
-    val pearlOffsets = listOf(
-        Offset(-0.4f, -0.2f), Offset(0.35f, -0.35f), Offset(0.45f, 0.25f),
-        Offset(-0.35f, 0.4f), Offset(0.05f, 0.05f), Offset(-0.1f, -0.5f)
-    )
-    pearlOffsets.forEach { (ox, oy) ->
-        drawCircle(
-            color = Color(0xFFFFE066).copy(alpha = 0.65f),
-            radius = r * 0.16f,
-            center = Offset(center.x + ox * r, center.y + oy * r)
+private fun DrawScope.drawYellowLemonDrop(center: Offset, r: Float) {
+    val drop = Path().apply {
+        moveTo(center.x, center.y - r * 1.02f)
+        cubicTo(
+            center.x + r * 0.56f, center.y - r * 0.25f,
+            center.x + r * 0.92f, center.y + r * 0.22f,
+            center.x + r * 0.72f, center.y + r * 0.68f
         )
-    }
-    // Pistachio sliver garnish on top
-    rotate(degrees = -22f, pivot = Offset(center.x + r * 0.05f, center.y - r * 0.38f)) {
-        drawOval(
-            color = Color(0xFF2E7D32),
-            topLeft = Offset(center.x - r * 0.22f, center.y - r * 0.48f),
-            size = Size(r * 0.52f, r * 0.22f)
+        quadraticTo(center.x, center.y + r * 1.12f, center.x - r * 0.72f, center.y + r * 0.68f)
+        cubicTo(
+            center.x - r * 0.92f, center.y + r * 0.22f,
+            center.x - r * 0.56f, center.y - r * 0.25f,
+            center.x, center.y - r * 1.02f
         )
+        close()
     }
-    // Specular shine
-    drawCircle(
-        color = Color.White.copy(alpha = 0.5f),
-        radius = r * 0.18f,
-        center = Offset(center.x - r * 0.36f, center.y - r * 0.36f)
-    )
-}
-
-private fun DrawScope.drawGulabJamun(center: Offset, r: Float) {
-    drawOval(
+    drawPath(
+        path = drop,
         brush = Brush.radialGradient(
-            colors = listOf(JamunGlow, JamunCore, Color(0xFF4A130D)),
-            center = Offset(center.x - r * 0.28f, center.y - r * 0.32f),
+            colors = listOf(Color(0xFFFFF59D), Color(0xFFFFD600), Color(0xFFF59E0B), Color(0xFFB45309)),
+            center = Offset(center.x - r * 0.18f, center.y - r * 0.18f),
             radius = r * 1.45f
-        ),
-        topLeft = Offset(center.x - r * 0.92f, center.y - r * 0.78f),
-        size = Size(r * 1.84f, r * 1.56f)
+        )
     )
-    // Glossy sugar syrup rim
+    // Glossy inner rim
+    val inner = Path().apply {
+        moveTo(center.x, center.y - r * 0.66f)
+        cubicTo(
+            center.x + r * 0.36f, center.y - r * 0.14f,
+            center.x + r * 0.56f, center.y + r * 0.22f,
+            center.x + r * 0.44f, center.y + r * 0.52f
+        )
+        quadraticTo(center.x, center.y + r * 0.78f, center.x - r * 0.44f, center.y + r * 0.52f)
+        cubicTo(
+            center.x - r * 0.56f, center.y + r * 0.22f,
+            center.x - r * 0.36f, center.y - r * 0.14f,
+            center.x, center.y - r * 0.66f
+        )
+        close()
+    }
+    drawPath(inner, color = Color(0xFFFFFDE7).copy(alpha = 0.42f), style = Stroke(width = r * 0.1f))
+    // Curved white shine
     drawArc(
-        color = Color(0xFFFFCC80).copy(alpha = 0.65f),
-        startAngle = 200f,
-        sweepAngle = 75f,
+        color = Color.White.copy(alpha = 0.85f),
+        startAngle = 210f,
+        sweepAngle = 55f,
         useCenter = false,
-        topLeft = Offset(center.x - r * 0.72f, center.y - r * 0.6f),
-        size = Size(r * 1.44f, r * 1.2f),
-        style = Stroke(width = r * 0.14f, cap = StrokeCap.Round)
-    )
-    // Tiny rose petal accent
-    drawOval(
-        color = Color(0xFFF43F5E),
-        topLeft = Offset(center.x + r * 0.14f, center.y - r * 0.38f),
-        size = Size(r * 0.36f, r * 0.2f)
+        topLeft = Offset(center.x - r * 0.46f, center.y - r * 0.42f),
+        size = Size(r * 0.62f, r * 0.88f),
+        style = Stroke(width = r * 0.12f, cap = StrokeCap.Round)
     )
 }
 
-private fun DrawScope.drawPistaBarfi(center: Offset, r: Float) {
-    val path = Path().apply {
-        moveTo(center.x, center.y - r * 1.0f)
-        lineTo(center.x + r * 0.98f, center.y)
-        lineTo(center.x, center.y + r * 0.96f)
-        lineTo(center.x - r * 0.98f, center.y)
-        close()
-    }
-    drawPath(
-        path = path,
-        brush = Brush.linearGradient(
-            colors = listOf(Color(0xFF86EFAC), BarfiGreen, BarfiRich),
-            start = Offset(center.x - r, center.y - r),
-            end = Offset(center.x + r, center.y + r)
-        )
-    )
-    drawPath(
-        path = path,
-        color = Color(0xFFDCFCE7).copy(alpha = 0.8f),
-        style = Stroke(width = r * 0.08f)
-    )
-    // Silver vark sheen diagonal
-    drawLine(
-        color = Color.White.copy(alpha = 0.55f),
-        start = Offset(center.x - r * 0.42f, center.y - r * 0.45f),
-        end = Offset(center.x + r * 0.12f, center.y + r * 0.12f),
-        strokeWidth = r * 0.18f,
-        cap = StrokeCap.Round
-    )
-}
-
-private fun DrawScope.drawRoseKatli(center: Offset, r: Float) {
-    val hex = Path().apply {
-        for (i in 0 until 6) {
-            val angle = (PI / 3.0) * i - PI / 6.0
-            val px = center.x + (r * 0.96f * cos(angle)).toFloat()
-            val py = center.y + (r * 0.96f * sin(angle)).toFloat()
-            if (i == 0) moveTo(px, py) else lineTo(px, py)
+private fun DrawScope.drawRedJellyBean(center: Offset, r: Float) {
+    rotate(degrees = -34f, pivot = center) {
+        val bean = Path().apply {
+            moveTo(center.x - r * 0.92f, center.y - r * 0.08f)
+            cubicTo(
+                center.x - r * 0.88f, center.y - r * 0.68f,
+                center.x + r * 0.88f, center.y - r * 0.68f,
+                center.x + r * 0.92f, center.y - r * 0.05f
+            )
+            cubicTo(
+                center.x + r * 0.92f, center.y + r * 0.62f,
+                center.x + r * 0.28f, center.y + r * 0.66f,
+                center.x, center.y + r * 0.38f
+            )
+            cubicTo(
+                center.x - r * 0.28f, center.y + r * 0.66f,
+                center.x - r * 0.92f, center.y + r * 0.62f,
+                center.x - r * 0.92f, center.y - r * 0.08f
+            )
+            close()
         }
-        close()
-    }
-    drawPath(
-        path = hex,
-        brush = Brush.radialGradient(
-            colors = listOf(Color(0xFFFBCFE8), KatliPink, KatliDeep),
-            center = Offset(center.x - r * 0.25f, center.y - r * 0.25f),
-            radius = r * 1.4f
+        drawPath(
+            path = bean,
+            brush = Brush.radialGradient(
+                colors = listOf(Color(0xFFFF8A80), Color(0xFFEF1D1D), Color(0xFFB71C1C), Color(0xFF7F0000)),
+                center = Offset(center.x - r * 0.25f, center.y - r * 0.3f),
+                radius = r * 1.45f
+            )
         )
-    )
-    drawPath(
-        path = hex,
-        color = Color.White.copy(alpha = 0.65f),
-        style = Stroke(width = r * 0.08f)
-    )
-    // Inner petal star
-    drawCircle(
-        color = Color.White.copy(alpha = 0.45f),
-        radius = r * 0.28f,
-        center = Offset(center.x - r * 0.2f, center.y - r * 0.22f)
-    )
+        drawPath(bean, color = Color(0xFFFFCDD2).copy(alpha = 0.25f), style = Stroke(width = r * 0.06f))
+        // Glossy bean highlight
+        drawOval(
+            color = Color.White.copy(alpha = 0.72f),
+            topLeft = Offset(center.x - r * 0.56f, center.y - r * 0.36f),
+            size = Size(r * 0.68f, r * 0.2f)
+        )
+        drawCircle(
+            color = Color.White.copy(alpha = 0.82f),
+            radius = r * 0.09f,
+            center = Offset(center.x + r * 0.32f, center.y - r * 0.24f)
+        )
+    }
 }
 
-private fun DrawScope.drawCoconutModak(center: Offset, r: Float) {
-    val modak = Path().apply {
-        moveTo(center.x, center.y - r * 1.05f)
-        cubicTo(
-            center.x + r * 0.35f, center.y - r * 0.55f,
-            center.x + r * 0.98f, center.y - r * 0.05f,
-            center.x + r * 0.85f, center.y + r * 0.65f
-        )
-        quadraticTo(center.x, center.y + r * 1.02f, center.x - r * 0.85f, center.y + r * 0.65f)
-        cubicTo(
-            center.x - r * 0.98f, center.y - r * 0.05f,
-            center.x - r * 0.35f, center.y - r * 0.55f,
-            center.x, center.y - r * 1.05f
-        )
+private fun DrawScope.drawGreenPillowSquare(center: Offset, r: Float) {
+    val pillow = Path().apply {
+        moveTo(center.x - r * 0.78f, center.y - r * 0.84f)
+        quadraticTo(center.x, center.y - r * 0.72f, center.x + r * 0.78f, center.y - r * 0.84f)
+        quadraticTo(center.x + r * 0.9f, center.y - r * 0.74f, center.x + r * 0.86f, center.y)
+        quadraticTo(center.x + r * 0.9f, center.y + r * 0.74f, center.x + r * 0.78f, center.y + r * 0.84f)
+        quadraticTo(center.x, center.y + r * 0.76f, center.x - r * 0.78f, center.y + r * 0.84f)
+        quadraticTo(center.x - r * 0.9f, center.y + r * 0.74f, center.x - r * 0.86f, center.y)
+        quadraticTo(center.x - r * 0.9f, center.y - r * 0.74f, center.x - r * 0.78f, center.y - r * 0.84f)
         close()
     }
     drawPath(
-        path = modak,
+        path = pillow,
         brush = Brush.verticalGradient(
-            colors = listOf(ModakWhite, Color(0xFFE0F2FE), ModakTint),
+            colors = listOf(Color(0xFF9BFF3E), Color(0xFF34C715), Color(0xFF15803D), Color(0xFF0A4D1E)),
             startY = center.y - r,
             endY = center.y + r
         )
     )
-    // Pleats
-    listOf(-0.35f, 0f, 0.35f).forEach { ox ->
-        drawLine(
-            color = Color(0xFF38BDF8).copy(alpha = 0.45f),
-            start = Offset(center.x, center.y - r * 0.82f),
-            end = Offset(center.x + ox * r, center.y + r * 0.68f),
-            strokeWidth = r * 0.08f,
-            cap = StrokeCap.Round
+    drawPath(pillow, color = Color(0xFFDCFCE7).copy(alpha = 0.42f), style = Stroke(width = r * 0.08f))
+    // Top glossy strip
+    drawRoundRect(
+        color = Color.White.copy(alpha = 0.56f),
+        topLeft = Offset(center.x - r * 0.58f, center.y - r * 0.62f),
+        size = Size(r * 1.16f, r * 0.2f),
+        cornerRadius = CornerRadius(r * 0.12f, r * 0.12f)
+    )
+}
+
+private fun DrawScope.drawPurpleFlowerCluster(center: Offset, r: Float) {
+    val petalCount = 6
+    val petalRadius = r * 0.44f
+    val ringDist = r * 0.5f
+
+    // Base shadow body
+    drawCircle(
+        color = Color(0xFF6B21A8),
+        radius = r * 0.88f,
+        center = center
+    )
+    for (i in 0 until petalCount) {
+        val angle = i * (2.0 * PI / petalCount)
+        val px = center.x + (ringDist * cos(angle)).toFloat()
+        val py = center.y + (ringDist * sin(angle)).toFloat()
+        drawCircle(
+            brush = Brush.radialGradient(
+                colors = listOf(Color(0xFFF0ABFC), Color(0xFFC026D3), Color(0xFF7E22CE)),
+                center = Offset(px - petalRadius * 0.22f, py - petalRadius * 0.22f),
+                radius = petalRadius * 1.35f
+            ),
+            radius = petalRadius,
+            center = Offset(px, py)
         )
     }
-    // Saffron dot crown
+    // Glossy flower center
     drawCircle(
-        color = Color(0xFFF59E0B),
-        radius = r * 0.14f,
-        center = Offset(center.x, center.y - r * 0.58f)
+        brush = Brush.radialGradient(
+            colors = listOf(Color(0xFFFDF4FF), Color(0xFFD946EF), Color(0xFF9333EA)),
+            center = Offset(center.x - r * 0.14f, center.y - r * 0.14f),
+            radius = r * 0.55f
+        ),
+        radius = r * 0.42f,
+        center = center
+    )
+    // Specular sparkles
+    drawCircle(
+        color = Color.White.copy(alpha = 0.78f),
+        radius = r * 0.13f,
+        center = Offset(center.x - r * 0.36f, center.y - r * 0.38f)
+    )
+    drawCircle(
+        color = Color.White.copy(alpha = 0.55f),
+        radius = r * 0.08f,
+        center = Offset(center.x + r * 0.3f, center.y - r * 0.25f)
     )
 }
 
-private fun DrawScope.drawMangoJalebi(center: Offset, r: Float) {
-    // Rich translucent glow base
+private fun DrawScope.drawBlueCandySphere(center: Offset, r: Float) {
     drawCircle(
         brush = Brush.radialGradient(
-            colors = listOf(Color(0xFFFED7AA), JalebiOrange.copy(alpha = 0.35f), Color.Transparent),
-            center = center,
-            radius = r * 1.05f
+            colors = listOf(Color(0xFF93C5FD), Color(0xFF2563EB), Color(0xFF1D4ED8), Color(0xFF1E3A8A)),
+            center = Offset(center.x - r * 0.28f, center.y - r * 0.34f),
+            radius = r * 1.48f
         ),
-        radius = r * 0.95f,
+        radius = r * 0.94f,
         center = center
     )
-    val spiral = Path()
-    val steps = 54
-    for (i in 0..steps) {
-        val t = i / steps.toFloat()
-        val angle = t * 5.2f * PI.toFloat()
-        val rad = r * (0.14f + t * 0.78f)
-        val x = center.x + cos(angle) * rad
-        val y = center.y + sin(angle) * rad
-        if (i == 0) spiral.moveTo(x, y) else spiral.lineTo(x, y)
-    }
-    drawPath(
-        path = spiral,
-        color = JalebiDeep,
-        style = Stroke(width = r * 0.25f, cap = StrokeCap.Round)
+    // Equatorial candy ridge
+    drawArc(
+        color = Color(0xFFBFDBFE).copy(alpha = 0.55f),
+        startAngle = 10f,
+        sweepAngle = 160f,
+        useCenter = false,
+        topLeft = Offset(center.x - r * 0.92f, center.y - r * 0.24f),
+        size = Size(r * 1.84f, r * 0.5f),
+        style = Stroke(width = r * 0.1f, cap = StrokeCap.Round)
     )
-    drawPath(
-        path = spiral,
-        color = JalebiOrange,
-        style = Stroke(width = r * 0.15f, cap = StrokeCap.Round)
-    )
-    drawPath(
-        path = spiral,
-        color = Color(0xFFFFF7ED).copy(alpha = 0.55f),
-        style = Stroke(width = r * 0.045f, cap = StrokeCap.Round)
+    // Bright dome specular highlight
+    drawOval(
+        color = Color.White.copy(alpha = 0.78f),
+        topLeft = Offset(center.x - r * 0.48f, center.y - r * 0.68f),
+        size = Size(r * 0.64f, r * 0.32f)
     )
 }
 
-private fun DrawScope.drawDiyaColorBomb(center: Offset, r: Float) {
-    val rays = listOf(
-        Color(0xFFFDE047), PistaEmerald, KatliPink, Color(0xFF38BDF8), JalebiOrange, Color(0xFFF43F5E)
+private fun DrawScope.drawOrangeLozengeOval(center: Offset, r: Float) {
+    drawOval(
+        brush = Brush.radialGradient(
+            colors = listOf(Color(0xFFFED7AA), Color(0xFFFF8C00), Color(0xFFEA580C), Color(0xFF9A3412)),
+            center = Offset(center.x - r * 0.2f, center.y - r * 0.26f),
+            radius = r * 1.45f
+        ),
+        topLeft = Offset(center.x - r * 0.74f, center.y - r * 0.98f),
+        size = Size(r * 1.48f, r * 1.96f)
     )
+    // Inner translucent lozenge indentation
+    drawOval(
+        color = Color(0xFFFFEDD5).copy(alpha = 0.45f),
+        topLeft = Offset(center.x - r * 0.42f, center.y - r * 0.64f),
+        size = Size(r * 0.84f, r * 1.28f),
+        style = Stroke(width = r * 0.1f)
+    )
+    // Crisp specular shine
+    drawArc(
+        color = Color.White.copy(alpha = 0.8f),
+        startAngle = 200f,
+        sweepAngle = 70f,
+        useCenter = false,
+        topLeft = Offset(center.x - r * 0.54f, center.y - r * 0.78f),
+        size = Size(r * 0.68f, r * 1.0f),
+        style = Stroke(width = r * 0.11f, cap = StrokeCap.Round)
+    )
+}
+
+private fun DrawScope.drawSprinkleColorBomb(center: Offset, r: Float) {
     drawCircle(
         brush = Brush.radialGradient(
-            colors = listOf(Color.White, Color(0xFFFDE047), Color(0xFF78350F)),
-            center = center,
-            radius = r * 1.08f
+            colors = listOf(Color(0xFF6D4C41), Color(0xFF3E2723), Color(0xFF1B0F0B)),
+            center = Offset(center.x - r * 0.28f, center.y - r * 0.3f),
+            radius = r * 1.45f
         ),
-        radius = r * 0.98f,
+        radius = r * 0.96f,
         center = center
     )
-    rays.forEachIndexed { idx, color ->
-        val angle = idx * (2.0 * PI / rays.size)
-        val px = center.x + (r * 0.58f * cos(angle)).toFloat()
-        val py = center.y + (r * 0.58f * sin(angle)).toFloat()
-        drawCircle(color = color, radius = r * 0.2f, center = Offset(px, py))
+    // Colorful sugar sprinkles dusted all over the chocolate sphere
+    val sprinkles = listOf(
+        Triple(Offset(-0.48f, -0.35f), Color(0xFFFFEB3B), 25f),
+        Triple(Offset(0.05f, -0.62f), Color(0xFF40C4FF), -15f),
+        Triple(Offset(0.48f, -0.28f), Color(0xFFFF5252), 40f),
+        Triple(Offset(-0.18f, -0.05f), Color(0xFFFFFFFF), -35f),
+        Triple(Offset(0.28f, 0.18f), Color(0xFF69F0AE), 12f),
+        Triple(Offset(-0.52f, 0.28f), Color(0xFFE040FB), -50f),
+        Triple(Offset(-0.08f, 0.52f), Color(0xFFFFAB40), 30f),
+        Triple(Offset(0.45f, 0.52f), Color(0xFF40C4FF), -20f),
+        Triple(Offset(0.0f, 0.22f), Color(0xFFFFEB3B), 60f)
+    )
+    sprinkles.forEach { (off, color, deg) ->
+        val px = center.x + off.x * r
+        val py = center.y + off.y * r
+        rotate(degrees = deg, pivot = Offset(px, py)) {
+            drawRoundRect(
+                color = color,
+                topLeft = Offset(px - r * 0.14f, py - r * 0.075f),
+                size = Size(r * 0.28f, r * 0.15f),
+                cornerRadius = CornerRadius(r * 0.08f, r * 0.08f)
+            )
+        }
     }
-    drawCircle(color = Color.White, radius = r * 0.26f, center = center)
+    drawCircle(
+        color = Color.White.copy(alpha = 0.45f),
+        radius = r * 0.18f,
+        center = Offset(center.x - r * 0.36f, center.y - r * 0.4f)
+    )
 }

@@ -7,6 +7,9 @@ import androidx.lifecycle.DefaultLifecycleObserver
 import androidx.lifecycle.LifecycleOwner
 import androidx.lifecycle.ProcessLifecycleOwner
 import com.example.ads.AdManager
+import com.example.audio.GameAudioManager
+import com.example.audio.MusicTrack
+import com.example.audio.SoundEvent
 import com.example.data.GameProgressStore
 import com.example.game.SoundEffects
 import kotlinx.coroutines.CoroutineScope
@@ -22,6 +25,8 @@ class LaddooBlastApp : Application(), DefaultLifecycleObserver {
         private set
     lateinit var adManager: AdManager
         private set
+    lateinit var audioManager: GameAudioManager
+        private set
     lateinit var soundEffects: SoundEffects
         private set
 
@@ -31,6 +36,7 @@ class LaddooBlastApp : Application(), DefaultLifecycleObserver {
         super<Application>.onCreate()
         progressStore = GameProgressStore(this)
         adManager = AdManager(this)
+        audioManager = GameAudioManager(this, appScope)
         soundEffects = SoundEffects()
 
         adManager.setPersistenceCallback { total, lastInterstitial, lastAppOpen, completedAtLast ->
@@ -39,10 +45,14 @@ class LaddooBlastApp : Application(), DefaultLifecycleObserver {
             }
         }
 
-        // Hydrate persisted frequency counters on launch
+        // Hydrate persisted audio settings and AdMob frequency counters on launch
         appScope.launch {
             val saved = progressStore.progress.first()
+            audioManager.applySettings(saved.toAudioSettings())
             soundEffects.enabled = saved.soundEnabled
+            audioManager.play(SoundEvent.GAME_LAUNCH)
+            audioManager.playMusic(MusicTrack.MAIN_MENU)
+
             adManager.restoreFrequency(
                 totalCompletedLevels = saved.totalCompletedLevels,
                 lastInterstitialAtMs = saved.lastInterstitialAtMs,
@@ -73,8 +83,8 @@ class LaddooBlastApp : Application(), DefaultLifecycleObserver {
     }
 
     override fun onStart(owner: LifecycleOwner) {
+        audioManager.onAppResumed()
         if (hasBooted) {
-            // App resumed from background — check App Open cooldown, active gameplay & expiry
             adManager.onAppForegrounded()
         } else {
             hasBooted = true
@@ -82,6 +92,7 @@ class LaddooBlastApp : Application(), DefaultLifecycleObserver {
     }
 
     override fun onStop(owner: LifecycleOwner) {
+        audioManager.onAppPaused()
         adManager.onAppBackgrounded()
     }
 }

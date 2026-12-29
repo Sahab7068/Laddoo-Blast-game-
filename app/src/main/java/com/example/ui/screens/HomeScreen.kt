@@ -68,8 +68,10 @@ import com.example.ui.theme.WarmCream
 fun HomeScreen(
     progress: SavedProgress,
     adSnapshot: AdSystemSnapshot,
+    dailyRewardAvailable: Boolean,
     onPlayNext: () -> Unit,
     onOpenLevels: () -> Unit,
+    onOpenDailyChest: () -> Unit,
     onOpenBonusChallenge: () -> Unit,
     onOpenSettings: () -> Unit,
     onOpenAdMobReport: () -> Unit
@@ -289,6 +291,51 @@ fun HomeScreen(
                             text = "Watch an optional video ad to unlock +1 Hammer & enter for 250 bonus coins.",
                             style = MaterialTheme.typography.bodyMedium,
                             color = SoftIvory
+                        )
+                    }
+                }
+            }
+
+            Spacer(modifier = Modifier.height(12.dp))
+
+            // Free Daily Reward Chest card (no ad required!)
+            Surface(
+                onClick = onOpenDailyChest,
+                enabled = dailyRewardAvailable,
+                shape = RoundedCornerShape(22.dp),
+                color = if (dailyRewardAvailable) RoyalMaroon.copy(alpha = 0.96f) else CourtyardDeep.copy(alpha = 0.72f),
+                border = BorderStroke(
+                    1.5.dp,
+                    if (dailyRewardAvailable) PistaEmerald else SoftIvory.copy(alpha = 0.25f)
+                ),
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .heightIn(min = 64.dp)
+                    .testTag("home_daily_chest_card")
+            ) {
+                Row(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .padding(horizontal = 16.dp, vertical = 12.dp),
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(12.dp)
+                ) {
+                    Icon(
+                        imageVector = androidx.compose.material.icons.Icons.Rounded.Star,
+                        contentDescription = null,
+                        tint = if (dailyRewardAvailable) SaffronLight else SoftIvory.copy(alpha = 0.45f),
+                        modifier = Modifier.size(28.dp)
+                    )
+                    Column(modifier = Modifier.weight(1f)) {
+                        Text(
+                            text = if (dailyRewardAvailable) "Daily Reward Chest Ready!" else "Daily Chest Claimed",
+                            style = MaterialTheme.typography.titleMedium,
+                            color = if (dailyRewardAvailable) WarmCream else SoftIvory.copy(alpha = 0.65f)
+                        )
+                        Text(
+                            text = if (dailyRewardAvailable) "Tap to open for +100 Coins & +1 Hammer." else "Come back tomorrow for another gift.",
+                            style = MaterialTheme.typography.bodyMedium,
+                            color = SoftIvory.copy(alpha = if (dailyRewardAvailable) 0.95f else 0.55f)
                         )
                     }
                 }
