@@ -10,6 +10,10 @@ on:
 jobs:
   build-apk:
     runs-on: ubuntu-latest
+    env:
+      HAS_KEYSTORE: ${{ secrets.KEYSTORE_BASE64 != '' }}
+      HAS_STORE_PASSWORD: ${{ secrets.STORE_PASSWORD != '' }}
+      HAS_KEY_PASSWORD: ${{ secrets.KEY_PASSWORD != '' }}
 
     steps:
       - name: Checkout repository
@@ -61,14 +65,22 @@ jobs:
 
       - name: Decode Release Keystore (when secrets are configured)
         id: release_signing
-        if: env.KEYSTORE_BASE64 != '' && env.STORE_PASSWORD != '' && env.KEY_PASSWORD != ''
+        if: env.HAS_KEYSTORE == 'true' && env.HAS_STORE_PASSWORD == 'true' && env.HAS_KEY_PASSWORD == 'true' && github.event_name != 'pull_request'
         env:
           KEYSTORE_BASE64: ${{ secrets.KEYSTORE_BASE64 }}
           STORE_PASSWORD: ${{ secrets.STORE_PASSWORD }}
           KEY_PASSWORD: ${{ secrets.KEY_PASSWORD }}
         run: |
-          echo "$KEYSTORE_BASE64" | base64 -d > my-upload-key.jks
-          echo "KEYSTORE_PATH=$GITHUB_WORKSPACE/my-upload-key.jks" >> "$GITHUB_ENV"
+          printf '%s' "$KEYSTORE_BASE64" | tr -d '[:space:]' | base64 -d > "$RUNNER_TEMP/upload.jks"
+          if ! keytool -list -keystore "$RUNNER_TEMP/upload.jks" -storepass:env STORE_PASSWORD > /dev/null 2>&1; then
+            echo "::error::Failed to open upload.jks with STORE_PASSWORD. Verify GitHub Secrets KEYSTORE_BASE64 and STORE_PASSWORD match your keystore (check for typos or extra spaces/newlines)."
+            exit 1
+          fi
+          if ! keytool -list -keystore "$RUNNER_TEMP/upload.jks" -alias upload -storepass:env STORE_PASSWORD > /dev/null 2>&1; then
+            echo "::error::Key alias 'upload' was not found in the keystore. Ensure your keystore contains alias 'upload' (required by app/build.gradle.kts)."
+            exit 1
+          fi
+          echo "KEYSTORE_PATH=$RUNNER_TEMP/upload.jks" >> "$GITHUB_ENV"
           echo "ready=true" >> "$GITHUB_OUTPUT"
 
       - name: Build Signed Release APK and Play Store AAB (Production AdMob IDs)
