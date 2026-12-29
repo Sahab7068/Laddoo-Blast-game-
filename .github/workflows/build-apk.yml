@@ -47,14 +47,16 @@ jobs:
       - name: Run unit tests
         run: ./gradlew :app:testDebugUnitTest
 
-      - name: Build Debug APK (Google Test AdMob IDs)
-        run: ./gradlew :app:assembleDebug
+      - name: Build Debug APK and AAB (Google Test AdMob IDs)
+        run: ./gradlew :app:assembleDebug :app:bundleDebug
 
-      - name: Upload Debug APK artifact
+      - name: Upload Debug APK and AAB artifacts
         uses: actions/upload-artifact@v4
         with:
-          name: laddoo-blast-debug-apk
-          path: app/build/outputs/apk/debug/*.apk
+          name: laddoo-blast-debug-apk-aab
+          path: |
+            app/build/outputs/apk/debug/*.apk
+            app/build/outputs/bundle/debug/*.aab
           if-no-files-found: error
 
       - name: Decode Release Keystore (when secrets are configured)
@@ -69,17 +71,19 @@ jobs:
           echo "KEYSTORE_PATH=$GITHUB_WORKSPACE/my-upload-key.jks" >> "$GITHUB_ENV"
           echo "ready=true" >> "$GITHUB_OUTPUT"
 
-      - name: Build Signed Release APK (Production AdMob IDs)
+      - name: Build Signed Release APK and Play Store AAB (Production AdMob IDs)
         if: steps.release_signing.outputs.ready == 'true'
         env:
           STORE_PASSWORD: ${{ secrets.STORE_PASSWORD }}
           KEY_PASSWORD: ${{ secrets.KEY_PASSWORD }}
-        run: ./gradlew :app:assembleRelease
+        run: ./gradlew :app:assembleRelease :app:bundleRelease
 
-      - name: Upload Release APK artifact
+      - name: Upload Release APK and Play Store AAB artifacts
         if: steps.release_signing.outputs.ready == 'true'
         uses: actions/upload-artifact@v4
         with:
-          name: laddoo-blast-release-apk
-          path: app/build/outputs/apk/release/*.apk
+          name: laddoo-blast-release-playstore-aab
+          path: |
+            app/build/outputs/apk/release/*.apk
+            app/build/outputs/bundle/release/*.aab
           if-no-files-found: warn

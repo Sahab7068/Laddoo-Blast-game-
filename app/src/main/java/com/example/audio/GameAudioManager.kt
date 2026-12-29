@@ -6,7 +6,10 @@ import android.media.AudioFocusRequest
 import android.media.AudioFormat
 import android.media.AudioManager as SystemAudioManager
 import android.media.AudioTrack
+import android.media.MediaPlayer
+import android.media.SoundPool
 import android.os.Build
+import com.example.R
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
@@ -18,20 +21,21 @@ import kotlinx.coroutines.launch
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
 import java.util.LinkedHashMap
+import java.util.concurrent.ConcurrentHashMap
 
 /**
  * Centralized Professional AudioEngine for Laddoo Blast.
  *
- * Implements:
- * - 7 independent mixer channels (Master, Music, Gameplay, Combo, Reward, UI, Ambient)
- * - All 25 unique sound events with LRU memory-efficient clip cache & preloading of hot clips
- * - Priority-based voice pool & anti-spam rate limiting via AudioMixer
- * - Seamless looping BGM (6 Indian-inspired themes) + ambient courtyard breeze
- * - Smooth music ducking during high-impact events, fade-in/fade-out, AudioFocus, pause/resume
- * - Full offline reliability and crash-safe execution on low-end/headless hardware
+ * Combines:
+ * - All 10 bundled real MP3 SFX assets (res/raw/) played via SoundPool (short snappy SFX)
+ *   and MediaPlayer (longer stereo explosions/celebrations with auto-release & fade safety)
+ * - Original synthesized PCM waveforms for UI/cascade/combo tiers + 6 Indian-inspired BGM loops
+ *   + Ambient courtyard breeze
+ * - 7 independent mixer channels, priority-based voice limiting, LRU clip cache, ducking,
+ *   fade-in/out, AudioFocus, pause/resume, and optional Android haptic feedback
  */
 class GameAudioManager(
-    context: Context,
+    private val context: Context,
     private val scope: CoroutineScope
 ) {
     val mixer = AudioMixer(maxConcurrentVoices = 6)
@@ -48,7 +52,53 @@ class GameAudioManager(
     private val _currentTrack = MutableStateFlow<MusicTrack?>(null)
     val currentTrack: StateFlow<MusicTrack?> = _currentTrack.asStateFlow()
 
-    // Memory-efficient LRU clip cache (max 14 decoded SFX clips held in RAM at once)
+    // SoundPool for ultra-low-latency short uploaded MP3 SFX (<= 1.5s)
+    private val soundPool: SoundPool? = try {
+        SoundPool.Builder()
+            .setMaxStreams(6)
+            .setAudioAttributes(
+                AudioAttributes.Builder()
+                    .setUsage(AudioAttributes.USAGE_GAME)
+                    .setContentType(AudioAttributes.CONTENT_TYPE_SONIFICATION)
+                    .build()
+            )
+            .build()
+    } catch (_: Throwable) {
+        null
+    }
+
+    private val loadedSampleIds = ConcurrentHashMap<Int, Int>()     // rawResId -> soundPoolId
+    private val readySamples = ConcurrentHashMap.newKeySet<Int>()   // soundPoolIds fully decoded
+    private val activeMediaPlayers = mutableSetOf<MediaPlayer>()
+    private val mediaLock = Any()
+
+    // Mapping of SoundEvent -> bundled real MP3 raw resource (short SoundPool clips)
+    private val shortRawMap = mapOf(
+        SoundEvent.MATCH_3 to R.raw.sfx_crack,
+        SoundEvent.MATCH_4 to R.raw.sfx_crack,
+        SoundEvent.HAMMER_ACTIVATE to R.raw.sfx_crack,
+        SoundEvent.MATCH_5 to R.raw.sfx_colour_bomb,
+        SoundEvent.RAINBOW_EXPLOSION to R.raw.sfx_colour_bomb,
+        SoundEvent.REWARD_CHEST to R.raw.sfx_chest_open,
+        SoundEvent.SPECIAL_CREATE to R.raw.sfx_chest_open,
+        SoundEvent.BOOSTER_COLLECT to R.raw.sfx_chest_open,
+        SoundEvent.STAR_COLLECT to R.raw.sfx_dragon_happy,
+        SoundEvent.COIN_COLLECT to R.raw.sfx_dragon_happy,
+        SoundEvent.INVALID_SWAP to R.raw.sfx_cute_bleat,
+        SoundEvent.LEVEL_FAILED to R.raw.sfx_cute_bleat
+    )
+
+    // Mapping of SoundEvent -> bundled longer real MP3 raw resource (full stereo MediaPlayer)
+    private val longRawMap = mapOf(
+        SoundEvent.GAME_LAUNCH to R.raw.sfx_eoe_popup,
+        SoundEvent.TILE_SWAP to R.raw.sfx_conveyor_move,
+        SoundEvent.LADDOO_EXPLOSION to R.raw.sfx_heavy_crush,
+        SoundEvent.ROCKET_ACTIVATE to R.raw.sfx_heavy_crush,
+        SoundEvent.DAILY_REWARD to R.raw.sfx_celebration,
+        SoundEvent.LEVEL_COMPLETED to R.raw.sfx_win_screen
+    )
+
+    // Memory-efficient LRU clip cache for synthesized fallback / combo / UI clips
     private val clipCache = object : LinkedHashMap<Pair<SoundEvent, Int>, ShortArray>(16, 0.75f, true) {
         override fun removeEldestEntry(eldest: MutableMap.MutableEntry<Pair<SoundEvent, Int>, ShortArray>?): Boolean {
             return size > 14
@@ -92,14 +142,24 @@ class GameAudioManager(
 
     init {
         requestAudioFocus()
-        // Preload frequently used hot gameplay clips asynchronously
+
+        soundPool?.setOnLoadCompleteListener { _, sampleId, status ->
+            if (status == 0) readySamples.add(sampleId)
+        }
+        // Preload all short uploaded MP3 SFX into SoundPool
+        shortRawMap.values.distinct().forEach { rawId ->
+            runCatching {
+                soundPool?.load(context, rawId, 1)?.let { sampleId ->
+                    loadedSampleIds[rawId] = sampleId
+                }
+            }
+        }
+
+        // Preload frequently used synthesized fallback/UI/cascade clips asynchronously
         scope.launch(Dispatchers.Default) {
             listOf(
                 SoundEvent.BUTTON_TAP,
                 SoundEvent.TILE_SELECT,
-                SoundEvent.TILE_SWAP,
-                SoundEvent.MATCH_3,
-                SoundEvent.MATCH_4,
                 SoundEvent.CASCADE,
                 SoundEvent.COMBO_MULTIPLIER
             ).forEach { event ->
@@ -127,9 +187,34 @@ class GameAudioManager(
         if (!decision.allowed || voiceId == null) return
 
         if (event.triggersDucking) {
-            duckMusicTemporarily(durationMs = if (event == SoundEvent.LEVEL_COMPLETED) 1800L else 850L)
+            duckMusicTemporarily(durationMs = if (event == SoundEvent.LEVEL_COMPLETED) 2400L else 1100L)
         }
 
+        // 1. Combo 5+ plays the user's real Celebration MP3!
+        if (event == SoundEvent.COMBO_MULTIPLIER && comboTier >= 5) {
+            playRawViaMediaPlayer(R.raw.sfx_celebration, decision.effectiveVolume, voiceId, maxDurationMs = 3_600L)
+            return
+        }
+
+        // 2. Check short SoundPool-backed real MP3 SFX
+        val shortRaw = shortRawMap[event]
+        if (shortRaw != null && tryPlaySoundPool(shortRaw, decision.effectiveVolume, decision.pitchFactor, event.priority)) {
+            scope.launch(Dispatchers.Default) {
+                delay(240L)
+                mixer.releaseVoice(voiceId)
+            }
+            return
+        }
+
+        // 3. Check longer MediaPlayer-backed real MP3 SFX
+        val longRaw = longRawMap[event]
+        if (longRaw != null) {
+            val maxDur = if (event == SoundEvent.TILE_SWAP) 650L else 4_900L
+            playRawViaMediaPlayer(longRaw, decision.effectiveVolume, voiceId, maxDurationMs = maxDur)
+            return
+        }
+
+        // 4. Fallback to original synthesized PCM SFX (UI taps, cascade chimes, combo 1-4, etc.)
         scope.launch(Dispatchers.Default) {
             val cacheKey = event to (if (event == SoundEvent.COMBO_MULTIPLIER) comboTier.coerceIn(1, 5) else 1)
             val pcm = synchronized(clipCache) {
@@ -139,6 +224,80 @@ class GameAudioManager(
             }
             playStaticVoice(pcm, decision.effectiveVolume, decision.pitchFactor)
             mixer.releaseVoice(voiceId)
+        }
+    }
+
+    private fun tryPlaySoundPool(rawResId: Int, volume: Float, pitch: Float, priority: Int): Boolean {
+        val pool = soundPool ?: return false
+        val sampleId = loadedSampleIds[rawResId] ?: return false
+        if (!readySamples.contains(sampleId)) return false
+        val rate = pitch.coerceIn(0.65f, 1.85f)
+        val vol = volume.coerceIn(0f, 1f)
+        return try {
+            pool.play(sampleId, vol, vol, priority, 0, rate) != 0
+        } catch (_: Throwable) {
+            false
+        }
+    }
+
+    private fun playRawViaMediaPlayer(rawResId: Int, volume: Float, voiceId: Int, maxDurationMs: Long) {
+        scope.launch(Dispatchers.Main.immediate) {
+            var player: MediaPlayer? = null
+            try {
+                // Cap simultaneous MediaPlayer instances for smooth low-end device performance
+                synchronized(mediaLock) {
+                    if (activeMediaPlayers.size >= 3) {
+                        activeMediaPlayers.firstOrNull()?.let { oldest ->
+                            runCatching { oldest.stop(); oldest.release() }
+                            activeMediaPlayers.remove(oldest)
+                        }
+                    }
+                }
+                player = MediaPlayer.create(context, rawResId) ?: run {
+                    mixer.releaseVoice(voiceId)
+                    return@launch
+                }
+                val vol = volume.coerceIn(0f, 1f)
+                player.setVolume(vol, vol)
+                synchronized(mediaLock) { activeMediaPlayers.add(player) }
+
+                val ref = player
+                ref.setOnCompletionListener { mp ->
+                    synchronized(mediaLock) { activeMediaPlayers.remove(mp) }
+                    runCatching { mp.release() }
+                    mixer.releaseVoice(voiceId)
+                }
+                ref.setOnErrorListener { mp, _, _ ->
+                    synchronized(mediaLock) { activeMediaPlayers.remove(mp) }
+                    runCatching { mp.release() }
+                    mixer.releaseVoice(voiceId)
+                    true
+                }
+                ref.start()
+
+                // Auto-trim very long clips when appropriate (e.g., quick tile swap)
+                if (maxDurationMs < 4_500L) {
+                    launch {
+                        delay(maxDurationMs)
+                        synchronized(mediaLock) {
+                            if (activeMediaPlayers.remove(ref)) {
+                                runCatching {
+                                    ref.setVolume(0f, 0f)
+                                    ref.stop()
+                                    ref.release()
+                                }
+                                mixer.releaseVoice(voiceId)
+                            }
+                        }
+                    }
+                }
+            } catch (_: Throwable) {
+                player?.let { mp ->
+                    synchronized(mediaLock) { activeMediaPlayers.remove(mp) }
+                    runCatching { mp.release() }
+                }
+                mixer.releaseVoice(voiceId)
+            }
         }
     }
 
@@ -178,6 +337,9 @@ class GameAudioManager(
     fun onAppPaused() {
         pausedByLifecycle = true
         pauseMusic()
+        synchronized(mediaLock) {
+            activeMediaPlayers.forEach { mp -> runCatching { if (mp.isPlaying) mp.pause() } }
+        }
     }
 
     fun onAppResumed() {
@@ -203,13 +365,12 @@ class GameAudioManager(
     private fun duckMusicTemporarily(durationMs: Long) {
         duckJob?.cancel()
         duckJob = scope.launch(Dispatchers.Default) {
-            duckFactor = 0.36f
+            duckFactor = 0.34f
             applyMusicAndAmbientVolumes()
             delay(durationMs)
-            // Smooth swell back up
             val steps = 8
             for (s in 1..steps) {
-                duckFactor = 0.36f + (0.64f * s / steps)
+                duckFactor = 0.34f + (0.66f * s / steps)
                 applyMusicAndAmbientVolumes()
                 delay(55L)
             }
@@ -354,6 +515,11 @@ class GameAudioManager(
         fadeOutAndReleaseMusic()
         runCatching { ambientPlayer?.stop(); ambientPlayer?.release() }
         ambientPlayer = null
+        synchronized(mediaLock) {
+            activeMediaPlayers.forEach { mp -> runCatching { mp.stop(); mp.release() } }
+            activeMediaPlayers.clear()
+        }
+        runCatching { soundPool?.release() }
         clipCache.clear()
         musicTrackCache.clear()
         mixer.reset()
