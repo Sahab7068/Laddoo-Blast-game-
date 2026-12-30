@@ -61,14 +61,50 @@ jobs:
             exit 1
           fi
           printf '%s' "$KEYSTORE_BASE64" | tr -d '[:space:]' | base64 -d > "$RUNNER_TEMP/upload.jks"
-          if ! keytool -list -keystore "$RUNNER_TEMP/upload.jks" -storepass:env STORE_PASSWORD > /dev/null 2>&1; then
-            echo "::error::Failed to open upload.jks with STORE_PASSWORD. Verify GitHub Secrets KEYSTORE_BASE64 and STORE_PASSWORD match your keystore (check for typos or extra spaces/newlines)."
-            exit 1
-          fi
-          if ! keytool -list -keystore "$RUNNER_TEMP/upload.jks" -alias upload -storepass:env STORE_PASSWORD > /dev/null 2>&1; then
-            echo "::error::Key alias 'upload' was not found in the keystore. Ensure your keystore contains alias 'upload' (required by app/build.gradle.kts)."
-            exit 1
-          fi
+          cat <<'EOF' > "$RUNNER_TEMP/VerifyKeystore.java"
+          import java.io.*;
+          import java.security.*;
+          public class VerifyKeystore {
+            public static void main(String[] args) throws Exception {
+              File f = new File(args[0]);
+              System.out.println("Decoded keystore bytes: " + f.length());
+              String sp = System.getenv("STORE_PASSWORD");
+              String kp = System.getenv("KEY_PASSWORD");
+              if (!sp.equals(sp.trim())) {
+                System.out.println("::warning::STORE_PASSWORD has leading/trailing spaces or newline.");
+              }
+              if (!kp.equals(kp.trim())) {
+                System.out.println("::warning::KEY_PASSWORD has leading/trailing spaces or newline.");
+              }
+              KeyStore ks;
+              try {
+                ks = KeyStore.getInstance(f, sp.toCharArray());
+              } catch (Exception e) {
+                System.out.println("::error::STORE_PASSWORD could not open upload.jks (" + e.getClass().getSimpleName() + ": " + e.getMessage() + "). Update GitHub Secrets KEYSTORE_BASE64 and STORE_PASSWORD so they match.");
+                System.exit(1);
+                return;
+              }
+              if (!ks.containsAlias("upload")) {
+                System.out.println("::error::Key alias 'upload' was not found in upload.jks (required by app/build.gradle.kts).");
+                System.exit(1);
+                return;
+              }
+              try {
+                Key k = ks.getKey("upload", kp.toCharArray());
+                if (k == null) {
+                  throw new UnrecoverableKeyException("Key returned null");
+                }
+              } catch (Exception e) {
+                System.out.println("::error::KEY_PASSWORD could not decrypt alias 'upload' (" + e.getClass().getSimpleName() + "). For PKCS12 keystores, KEY_PASSWORD must match STORE_PASSWORD.");
+                System.exit(1);
+                return;
+              }
+              System.out.println("Keystore, STORE_PASSWORD, alias 'upload', and KEY_PASSWORD verified.");
+            }
+          }
+          EOF
+          java "$RUNNER_TEMP/VerifyKeystore.java" "$RUNNER_TEMP/upload.jks"
+          rm -f "$RUNNER_TEMP/VerifyKeystore.java"
 
       - name: Release APK and AAB
         if: env.HAS_KEYSTORE == 'true' && github.event_name != 'pull_request'
